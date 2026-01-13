@@ -1,0 +1,316 @@
+import React, { useState } from 'react';
+import { Download, Plus, Trash2, ArrowRight } from 'lucide-react';
+
+export default function CausalGraphGenerator() {
+  const [nodes, setNodes] = useState([
+    { id: 1, label: 'Variable A', x: 150, y: 100 },
+    { id: 2, label: 'Variable B', x: 350, y: 100 },
+    { id: 3, label: 'Variable C', x: 250, y: 250 }
+  ]);
+  const [edges, setEdges] = useState([
+    { from: 1, to: 2 },
+    { from: 1, to: 3 },
+    { from: 2, to: 3 }
+  ]);
+  const [newNodeLabel, setNewNodeLabel] = useState('');
+  const [selectedFrom, setSelectedFrom] = useState('');
+  const [selectedTo, setSelectedTo] = useState('');
+
+  const addNode = () => {
+    if (newNodeLabel.trim()) {
+      const newNode = {
+        id: Math.max(...nodes.map(n => n.id), 0) + 1,
+        label: newNodeLabel,
+        x: 100 + Math.random() * 300,
+        y: 100 + Math.random() * 200
+      };
+      setNodes([...nodes, newNode]);
+      setNewNodeLabel('');
+    }
+  };
+
+  const deleteNode = (id) => {
+    setNodes(nodes.filter(n => n.id !== id));
+    setEdges(edges.filter(e => e.from !== id && e.to !== id));
+  };
+
+  const addEdge = () => {
+    if (selectedFrom && selectedTo && selectedFrom !== selectedTo) {
+      const exists = edges.some(e => e.from === parseInt(selectedFrom) && e.to === parseInt(selectedTo));
+      if (!exists) {
+        setEdges([...edges, { from: parseInt(selectedFrom), to: parseInt(selectedTo) }]);
+        setSelectedFrom('');
+        setSelectedTo('');
+      }
+    }
+  };
+
+  const deleteEdge = (from, to) => {
+    setEdges(edges.filter(e => !(e.from === from && e.to === to)));
+  };
+
+  const generateHTML = () => {
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Causal Graph</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+        }
+        h1 {
+            margin: 0 0 20px 0;
+            color: #333;
+            text-align: center;
+        }
+        svg {
+            width: 100%;
+            height: 400px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: #fafafa;
+        }
+        .node {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .node:hover circle {
+            fill: #667eea;
+            r: 35;
+        }
+        .node circle {
+            fill: #764ba2;
+            stroke: white;
+            stroke-width: 3;
+        }
+        .node text {
+            fill: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+        .edge {
+            stroke: #999;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .edge:hover {
+            stroke: #667eea;
+            stroke-width: 3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 Causal Graph Visualization</h1>
+        <svg viewBox="0 0 500 400" id="graph">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="10" 
+                        refX="9" refY="3" orient="auto">
+                    <polygon points="0 0, 10 3, 0 6" fill="#999" />
+                </marker>
+            </defs>
+            ${edges.map(e => {
+              const fromNode = nodes.find(n => n.id === e.from);
+              const toNode = nodes.find(n => n.id === e.to);
+              if (!fromNode || !toNode) return '';
+              const dx = toNode.x - fromNode.x;
+              const dy = toNode.y - fromNode.y;
+              const len = Math.sqrt(dx * dx + dy * dy);
+              const ux = dx / len;
+              const uy = dy / len;
+              const x1 = fromNode.x + ux * 30;
+              const y1 = fromNode.y + uy * 30;
+              const x2 = toNode.x - ux * 30;
+              const y2 = toNode.y - uy * 30;
+              return `<path class="edge" d="M ${x1} ${y1} L ${x2} ${y2}" />`;
+            }).join('\n            ')}
+            ${nodes.map(n => `
+            <g class="node" transform="translate(${n.x}, ${n.y})">
+                <circle r="30" />
+                <text dy="5">${n.label}</text>
+            </g>`).join('')}
+        </svg>
+    </div>
+</body>
+</html>`;
+    return html;
+  };
+
+  const downloadHTML = () => {
+    const html = generateHTML();
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'causal-graph.html';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-600 to-indigo-700 p-8">
+      <div className="max-w-6xl mx-auto">
+        <h1 className="text-4xl font-bold text-white text-center mb-8">
+          🔗 Causal Graph Generator
+        </h1>
+        
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Controls */}
+          <div className="bg-white rounded-lg shadow-xl p-6 space-y-6">
+            <div>
+              <h2 className="text-xl font-bold mb-4">Add Node</h2>
+              <input
+                type="text"
+                value={newNodeLabel}
+                onChange={(e) => setNewNodeLabel(e.target.value)}
+                placeholder="Node label"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-2"
+                onKeyPress={(e) => e.key === 'Enter' && addNode()}
+              />
+              <button
+                onClick={addNode}
+                className="w-full bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 flex items-center justify-center gap-2"
+              >
+                <Plus size={16} /> Add Node
+              </button>
+            </div>
+
+            <div>
+              <h2 className="text-xl font-bold mb-4">Add Edge</h2>
+              <select
+                value={selectedFrom}
+                onChange={(e) => setSelectedFrom(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-2"
+              >
+                <option value="">From...</option>
+                {nodes.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
+              </select>
+              <select
+                value={selectedTo}
+                onChange={(e) => setSelectedTo(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-2"
+              >
+                <option value="">To...</option>
+                {nodes.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
+              </select>
+              <button
+                onClick={addEdge}
+                className="w-full bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 flex items-center justify-center gap-2"
+              >
+                <ArrowRight size={16} /> Add Edge
+              </button>
+            </div>
+
+            <div>
+              <h2 className="text-xl font-bold mb-4">Nodes</h2>
+              <div className="space-y-2 max-h-40 overflow-y-auto">
+                {nodes.map(n => (
+                  <div key={n.id} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                    <span className="text-sm">{n.label}</span>
+                    <button
+                      onClick={() => deleteNode(n.id)}
+                      className="text-red-500 hover:text-red-700"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-xl font-bold mb-4">Edges</h2>
+              <div className="space-y-2 max-h-40 overflow-y-auto">
+                {edges.map((e, i) => {
+                  const from = nodes.find(n => n.id === e.from)?.label;
+                  const to = nodes.find(n => n.id === e.to)?.label;
+                  return (
+                    <div key={i} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                      <span className="text-sm">{from} → {to}</span>
+                      <button
+                        onClick={() => deleteEdge(e.from, e.to)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              onClick={downloadHTML}
+              className="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2 font-bold"
+            >
+              <Download size={20} /> Download HTML
+            </button>
+          </div>
+
+          {/* Preview */}
+          <div className="lg:col-span-2 bg-white rounded-lg shadow-xl p-6">
+            <h2 className="text-xl font-bold mb-4">Preview</h2>
+            <svg viewBox="0 0 500 400" className="w-full h-96 border-2 border-gray-200 rounded-lg bg-gray-50">
+              <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="10" 
+                        refX="9" refY="3" orient="auto">
+                  <polygon points="0 0, 10 3, 0 6" fill="#999" />
+                </marker>
+              </defs>
+              {edges.map((e, i) => {
+                const fromNode = nodes.find(n => n.id === e.from);
+                const toNode = nodes.find(n => n.id === e.to);
+                if (!fromNode || !toNode) return null;
+                const dx = toNode.x - fromNode.x;
+                const dy = toNode.y - fromNode.y;
+                const len = Math.sqrt(dx * dx + dy * dy);
+                const ux = dx / len;
+                const uy = dy / len;
+                const x1 = fromNode.x + ux * 30;
+                const y1 = fromNode.y + uy * 30;
+                const x2 = toNode.x - ux * 30;
+                const y2 = toNode.y - uy * 30;
+                return (
+                  <path
+                    key={i}
+                    className="stroke-gray-400 stroke-2 fill-none hover:stroke-purple-600 hover:stroke-3"
+                    d={`M ${x1} ${y1} L ${x2} ${y2}`}
+                    markerEnd="url(#arrowhead)"
+                  />
+                );
+              })}
+              {nodes.map(n => (
+                <g key={n.id} className="cursor-pointer" transform={`translate(${n.x}, ${n.y})`}>
+                  <circle r="30" className="fill-purple-600 stroke-white stroke-2" />
+                  <text className="fill-white text-sm font-semibold" textAnchor="middle" dy="5">
+                    {n.label}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
